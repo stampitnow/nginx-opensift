@@ -1,8 +1,8 @@
 # Use the official Nginx image as base
 FROM nginx:1.25-alpine
 
-# Remove default nginx configuration
-RUN rm /etc/nginx/nginx.conf
+# Remove default nginx configuration and default.conf
+RUN rm /etc/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
 # Copy custom nginx configuration
 COPY nginx.conf /etc/nginx/nginx.conf
@@ -12,20 +12,32 @@ COPY index.html /usr/share/nginx/html/
 COPY about.html /usr/share/nginx/html/
 COPY style.css /usr/share/nginx/html/
 
-# Create necessary directories and set permissions for OpenShift
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chown -R nginx:nginx /var/cache/nginx && \
-    chown -R nginx:nginx /var/log/nginx && \
-    chown -R nginx:nginx /etc/nginx/conf.d && \
-    touch /var/run/nginx.pid && \
-    chown -R nginx:nginx /var/run/nginx.pid && \
-    chmod -R 755 /usr/share/nginx/html
+# Create necessary directories for OpenShift compatibility
+RUN mkdir -p /var/cache/nginx/client_temp && \
+    mkdir -p /var/cache/nginx/proxy_temp && \
+    mkdir -p /var/cache/nginx/fastcgi_temp && \
+    mkdir -p /var/cache/nginx/uwsgi_temp && \
+    mkdir -p /var/cache/nginx/scgi_temp && \
+    mkdir -p /var/log/nginx && \
+    mkdir -p /var/run && \
+    touch /var/run/nginx.pid
 
-# OpenShift runs containers using an arbitrary UID
-# Make nginx directories writable by the root group
-RUN chmod -R g+rwX /var/cache/nginx /var/run /var/log/nginx
+# Set ownership to nginx user
+RUN chown -R nginx:0 /usr/share/nginx/html && \
+    chown -R nginx:0 /var/cache/nginx && \
+    chown -R nginx:0 /var/log/nginx && \
+    chown -R nginx:0 /var/run/nginx.pid && \
+    chown -R nginx:0 /etc/nginx
 
-# Switch to non-root user
+# OpenShift runs containers using an arbitrary UID in the root group (GID 0)
+# Make directories writable by the root group
+RUN chmod -R g+rwX /usr/share/nginx/html && \
+    chmod -R g+rwX /var/cache/nginx && \
+    chmod -R g+rwX /var/log/nginx && \
+    chmod -R g+rwX /var/run && \
+    chmod -R g+rX /etc/nginx
+
+# Switch to non-root user (OpenShift will override the UID but keep the GID)
 USER nginx
 
 # Expose port 8080 (OpenShift default)
