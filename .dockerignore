@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# Documentation
+README.md
+*.md
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__
+*.py[cod]
+*.egg-info
+venv/
+env/
+
+# Node
+node_modules/
+npm-debug.log
+
+# Temporary files
+*.tmp
+*.log
